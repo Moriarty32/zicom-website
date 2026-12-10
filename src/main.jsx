@@ -35,6 +35,8 @@ import {
   faq,
 } from "./data";
 import "./styles.css";
+import "./editorial.css";
+import CatalogMenu from "./CatalogMenu";
 
 const fmt = (value) => String(value).replace(".", ",");
 const generatedImages = new Set([
@@ -77,10 +79,10 @@ function Picture({ name, alt, className = "", eager = false, ...props }) {
               )
               .join(", "),
             sizes: eager
-              ? "(min-width: 768px) 55vw, 100vw"
+              ? "100vw"
               : name === "screw"
-                ? "(min-width: 1440px) 840px, (min-width: 768px) 65vw, 100vw"
-                : "(min-width: 1440px) 600px, (min-width: 768px) 50vw, 100vw",
+                ? "(min-width: 601px) 33vw, 100vw"
+                : "(min-width: 1440px) 800px, (min-width: 768px) 60vw, 100vw",
           }
         : {})}
       alt={alt}
@@ -481,15 +483,24 @@ function App() {
   const requestDialog = useRef(null);
   const resultsRef = useRef(null);
   const searchInputRef = useRef(null);
+  const requestOpener = useRef(null);
+  const searchOpener = useRef(null);
   const openRequest = (type = "Оборудование", detail = "") => {
     setDraft((prev) => ({ ...prev, type }));
     setContext(detail);
     setMenuOpen(false);
-    if (!requestDialog.current.open) requestDialog.current.showModal();
+    if (!requestDialog.current.open) {
+      const active = document.activeElement;
+      requestOpener.current = active?.closest(".search-modal")
+        ? searchOpener.current
+        : active;
+      requestDialog.current.showModal();
+    }
   };
   const search = (event) => {
     event?.preventDefault();
     setSearchQuery(query);
+    searchOpener.current = document.activeElement;
     searchDialog.current.showModal();
     searchInputRef.current?.focus();
   };
@@ -507,13 +518,31 @@ function App() {
           event.target.close();
       }
     };
-    dialogs.forEach((dialog) =>
-      dialog.addEventListener("click", closeOnBackdrop),
-    );
+    const restoreFocus = (event) => {
+      if (document.querySelector("dialog[open]")) return;
+      const opener =
+        event.target === requestDialog.current
+          ? requestOpener.current
+          : searchOpener.current;
+      const fallback = window.matchMedia("(max-width: 900px)").matches
+        ? document.querySelector(".mobile-search")
+        : document.querySelector(".header-cta");
+      (opener?.isConnected &&
+      opener.getClientRects().length &&
+      !opener.closest("dialog:not([open])")
+        ? opener
+        : fallback
+      )?.focus({ preventScroll: true });
+    };
+    dialogs.forEach((dialog) => {
+      dialog.addEventListener("click", closeOnBackdrop);
+      dialog.addEventListener("close", restoreFocus);
+    });
     return () =>
-      dialogs.forEach((dialog) =>
-        dialog.removeEventListener("click", closeOnBackdrop),
-      );
+      dialogs.forEach((dialog) => {
+        dialog.removeEventListener("click", closeOnBackdrop);
+        dialog.removeEventListener("close", restoreFocus);
+      });
   }, []);
   const filterProducts = (event) => {
     event.preventDefault();
@@ -563,6 +592,46 @@ function App() {
     Drop,
     Wrench,
   ];
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.06 },
+    );
+    const blocks = document.querySelectorAll("main > section:not(.hero)");
+    blocks.forEach((el) => {
+      el.classList.add("reveal-section");
+      observer.observe(el);
+    });
+    const escape = (e) => {
+      if (
+        e.key === "Escape" &&
+        !document.querySelector("dialog[open]") &&
+        !document.querySelector(".catalog-trigger[aria-expanded=true]")
+      ) {
+        setMenuOpen(false);
+        if (document.activeElement?.closest(".navigation"))
+          document.querySelector(".mobile-menu")?.focus();
+      }
+    };
+    const outside = (e) => {
+      if (!e.target.closest(".header")) setMenuOpen(false);
+    };
+    document.addEventListener("keydown", escape);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      observer.disconnect();
+      blocks.forEach((el) => el.classList.remove("reveal-section"));
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("pointerdown", outside);
+    };
+  }, []);
   const navClick = () => setMenuOpen(false);
   return (
     <IconContext.Provider value={{ size: 22, weight: "regular" }}>
@@ -597,10 +666,7 @@ function App() {
             className={`navigation ${menuOpen ? "is-open" : ""}`}
             aria-label="Основная навигация"
           >
-            <a href="#catalog" onClick={navClick}>
-              Каталог
-              <CaretDown size={13} />
-            </a>
+            <CatalogMenu onNavigate={navClick} />
             <a href="#parts" onClick={navClick}>
               Запчасти
             </a>
@@ -616,6 +682,15 @@ function App() {
             <a href="#contacts" onClick={navClick}>
               Контакты
             </a>
+            <div className="mobile-nav-contact">
+              <a href="tel:+74956619701">+7 (495) 661-97-01</a>
+              <button
+                className="button primary"
+                onClick={() => openRequest("Коммерческое предложение")}
+              >
+                Запросить КП
+              </button>
+            </div>
           </nav>
           <form className="header-search" onSubmit={search} role="search">
             <button type="submit" aria-label="Найти оборудование">
@@ -665,7 +740,9 @@ function App() {
           <div className="container hero-container">
             <div className="hero-content">
               <h1>
-                Компрессорное оборудование для бесперебойной работы производства
+                Компрессорное оборудование
+                <br />
+                для вашего производства
               </h1>
               <p className="hero-description">
                 Подбираем и поставляем компрессоры, системы подготовки сжатого
@@ -1012,8 +1089,8 @@ function App() {
             />
             <div className="service-grid">
               <Picture
-                name="case-b40"
-                alt="Винтовой блок B40 в сервисной мастерской ZICOM"
+                name="direction-service"
+                alt="Иллюстрация винтового блока компрессора в мастерской"
                 width="600"
                 height="620"
               />
@@ -1488,6 +1565,13 @@ function App() {
         <section className="contact-section" id="contacts">
           <div className="container contact-grid">
             <div className="contact-copy">
+              <Picture
+                name="direction-equipment"
+                alt="Компрессорная станция в промышленном помещении"
+                className="contact-photo"
+                width="900"
+                height="600"
+              />
               <h2>Обсудим задачу вашего производства</h2>
               <p>
                 Поможем подобрать оборудование, найти запчасти или организовать
