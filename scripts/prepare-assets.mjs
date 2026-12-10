@@ -1,7 +1,7 @@
 // Extract supplied visual references without redrawing the equipment or markings.
 // Original product and project photos are downloaded from the source website.
 import sharp from "sharp";
-import { mkdir, writeFile } from "node:fs/promises";
+import { access, mkdir, writeFile } from "node:fs/promises";
 await mkdir("public/images", { recursive: true });
 const catalog = "Каталог оборудования с обновлённой ссылкой-7.png";
 const directions = "Главный экран ZICOM с промышленной техникой-8.png";
@@ -23,6 +23,11 @@ const crops = [
 ];
 await Promise.all(
   crops.map(async ([name, file, left, top, width, height]) => {
+    // Keep the new high-resolution generated assets when rerunning legacy setup.
+    try {
+      await access(`public/images/${name}.webp`);
+      return;
+    } catch {}
     await sharp(file)
       .extract({ left, top, width, height })
       .webp({ quality: 88 })

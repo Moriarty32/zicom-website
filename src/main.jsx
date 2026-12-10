@@ -37,7 +37,24 @@ import {
 import "./styles.css";
 
 const fmt = (value) => String(value).replace(".", ",");
-const imagePath = (name) => `./images/${name}.webp`;
+const generatedImages = new Set([
+  "hero",
+  "screw",
+  "oilfree",
+  "piston",
+  "diesel",
+  "booster",
+  "dryer",
+  "receiver",
+  "filters",
+  "parts",
+  "direction-equipment",
+  "direction-parts",
+  "direction-service",
+  "gauge",
+]);
+const imagePath = (name) =>
+  `./images/${name}.webp${generatedImages.has(name) ? "?v=2" : ""}`;
 const requestTypes = [
   "Оборудование",
   "Коммерческое предложение",
@@ -51,6 +68,21 @@ function Picture({ name, alt, className = "", eager = false, ...props }) {
     <img
       className={className}
       src={imagePath(name)}
+      {...(generatedImages.has(name)
+        ? {
+            srcSet: [640, 960, 1536]
+              .map(
+                (width) =>
+                  `./images/${name}${width === 1536 ? "" : `-${width}`}.webp?v=2 ${width}w`,
+              )
+              .join(", "),
+            sizes: eager
+              ? "(min-width: 768px) 55vw, 100vw"
+              : name === "screw"
+                ? "(min-width: 1440px) 840px, (min-width: 768px) 65vw, 100vw"
+                : "(min-width: 1440px) 600px, (min-width: 768px) 50vw, 100vw",
+          }
+        : {})}
       alt={alt}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
@@ -59,11 +91,10 @@ function Picture({ name, alt, className = "", eager = false, ...props }) {
     />
   );
 }
-function SectionHead({ label, title, text, children }) {
+function SectionHead({ title, text, children }) {
   return (
     <div className="section-head">
       <div>
-        <p className="eyebrow">{label}</p>
         <h2>{title}</h2>
         {text && <p className="section-description">{text}</p>}
       </div>
@@ -630,18 +661,9 @@ function App() {
               width="900"
               height="830"
             />
-            <div className="equipment-label">
-              <span className="label-rule" />
-              <div>
-                Системный подход<strong>От подбора до обслуживания</strong>
-              </div>
-            </div>
           </div>
           <div className="container hero-container">
             <div className="hero-content">
-              <p className="eyebrow">
-                Поставка и сервис промышленного оборудования
-              </p>
               <h1>
                 Компрессорное оборудование для бесперебойной работы производства
               </h1>
@@ -697,7 +719,6 @@ function App() {
         </div>
         <section className="section container" id="directions">
           <SectionHead
-            label="Три направления"
             title={
               <>
                 Всё необходимое для работы
@@ -742,7 +763,6 @@ function App() {
         </section>
         <section className="section container catalog-section" id="catalog">
           <SectionHead
-            label="Каталог"
             title={
               <>
                 Компрессорное оборудование
@@ -811,7 +831,6 @@ function App() {
         <section className="selection-section" id="selection">
           <div className="container selection-grid">
             <div className="selection-copy">
-              <p className="eyebrow">Подбор по параметрам</p>
               <h2>Подберём компрессор под параметры вашего производства</h2>
               <p>
                 Укажите известные параметры. Если данных пока нет, поможем
@@ -918,7 +937,6 @@ function App() {
             aria-live="polite"
           >
             <SectionHead
-              label="Предварительный подбор"
               title={
                 results.length
                   ? "Модели под ваши параметры"
@@ -956,7 +974,6 @@ function App() {
         )}
         <section className="section container" id="equipment">
           <SectionHead
-            label="Оборудование"
             title={
               <>
                 Оборудование для вашего
@@ -990,7 +1007,6 @@ function App() {
         <section className="section surface" id="service">
           <div className="container">
             <SectionHead
-              label="Сервис и инженерные услуги"
               title="Обеспечиваем работоспособность компрессорного оборудования"
               text="От монтажа и планового обслуживания до диагностики и ремонта."
             />
@@ -1049,10 +1065,7 @@ function App() {
           </div>
         </section>
         <section className="section container" id="parts">
-          <SectionHead
-            label="Запчасти и расходные материалы"
-            title="Подберём запчасти для вашего компрессора"
-          />
+          <SectionHead title="Подберём запчасти для вашего компрессора" />
           <div className="parts-grid">
             <Picture
               name="direction-parts"
@@ -1127,10 +1140,7 @@ function App() {
           </div>
         </section>
         <section className="section container brands-section" id="brands">
-          <SectionHead
-            label="Производители"
-            title="Работаем с ведущими производителями оборудования"
-          />
+          <SectionHead title="Работаем с ведущими производителями оборудования" />
           <div className="official-brands">
             <p>Официальное представительство</p>
             <div>
@@ -1176,7 +1186,6 @@ function App() {
         <section className="section surface" id="solutions">
           <div className="container">
             <SectionHead
-              label="Задачи вашего предприятия"
               title={
                 <>
                   Решаем конкретные задачи
@@ -1205,10 +1214,7 @@ function App() {
           </div>
         </section>
         <section className="section container" id="advantages">
-          <SectionHead
-            label="Почему ZICOM"
-            title="Надёжный поставщик и сервисный партнёр вашего производства"
-          />
+          <SectionHead title="Надёжный поставщик и сервисный партнёр вашего производства" />
           <div className="advantage-feature">
             <figure>
               <Picture
@@ -1276,7 +1282,6 @@ function App() {
         </section>
         <section className="section container" id="projects">
           <SectionHead
-            label="Выполненные работы"
             title={
               <>
                 От поставки оборудования
@@ -1331,7 +1336,6 @@ function App() {
         <section className="section surface" id="about">
           <div className="container about-grid">
             <div>
-              <p className="eyebrow">О компании</p>
               <h2>
                 Разбираемся в оборудовании, которое поставляем и обслуживаем
               </h2>
@@ -1368,7 +1372,6 @@ function App() {
         </section>
         <section className="section container" id="process">
           <SectionHead
-            label="Порядок работы"
             title={
               <>
                 От вашего запроса
@@ -1407,10 +1410,7 @@ function App() {
         </section>
         <section className="section surface" id="terms">
           <div className="container">
-            <SectionHead
-              label="Условия сотрудничества"
-              title="Доставка, оплата и гарантии"
-            />
+            <SectionHead title="Доставка, оплата и гарантии" />
             <div className="grid three terms-grid">
               {[
                 [
@@ -1447,10 +1447,7 @@ function App() {
           </div>
         </section>
         <section className="section container" id="articles">
-          <SectionHead
-            label="Экспертные материалы"
-            title="Полезная информация о компрессорном оборудовании"
-          />
+          <SectionHead title="Полезная информация о компрессорном оборудовании" />
           <div className="grid three">
             {articles.map(([title, text, img, path]) => (
               <a
@@ -1471,10 +1468,7 @@ function App() {
           </div>
         </section>
         <section className="section container faq-section" id="faq">
-          <SectionHead
-            label="Вопросы и ответы"
-            title="Отвечаем на ваши вопросы"
-          />
+          <SectionHead title="Отвечаем на ваши вопросы" />
           <div className="faq-grid">
             {[faq.slice(0, 5), faq.slice(5)].map((column, i) => (
               <div className="faq-column" key={i}>
@@ -1494,7 +1488,6 @@ function App() {
         <section className="contact-section" id="contacts">
           <div className="container contact-grid">
             <div className="contact-copy">
-              <p className="eyebrow">Обратитесь в ZICOM</p>
               <h2>Обсудим задачу вашего производства</h2>
               <p>
                 Поможем подобрать оборудование, найти запчасти или организовать
@@ -1604,7 +1597,6 @@ function App() {
       >
         <div className="modal-header">
           <div>
-            <p className="eyebrow">Обращение в ZICOM</p>
             <h2 id="request-modal-title">
               {draft.type === "Сервис и ремонт"
                 ? "Обратиться в сервис"
@@ -1639,7 +1631,6 @@ function App() {
       >
         <div className="modal-header">
           <div>
-            <p className="eyebrow">Поиск оборудования</p>
             <h2 id="search-modal-title">Найдём нужную модель</h2>
           </div>
           <button
