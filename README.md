@@ -1,4 +1,6 @@
-> **Аудит и исправления от 11.12.2026:** [начать с отчёта](docs/audit-2026-12-11/README.md), [реестр](docs/audit-2026-12-11/registry.md), [сравнение экранов](docs/audit-2026-12-11/comparison.html). Ветка `audit/ux-commercial-seo`, без публикации. `npm run build` теперь включает пререндер HTML; демо сохраняет noindex.
+> **Опубликованная демонстрация:** [сайт](https://moriarty32.github.io/zicom-website/) · [сравнение до/после](https://moriarty32.github.io/zicom-website/review/). Публикация разрешена отдельным запросом после завершения аудита. Три слайда и их адаптивные изображения находятся в `public/images/hero-*`, исходники — в `assets/generated-images/hero-slider/`.
+
+> **Аудит и исправления от 11.12.2026:** [начать с отчёта](docs/audit-2026-12-11/README.md), [реестр](docs/audit-2026-12-11/registry.md), [сравнение экранов](docs/audit-2026-12-11/comparison.html). Аудит выполнен в ветке `audit/ux-commercial-seo`; публикация разрешена последующим запросом. `npm run build` теперь включает пререндер HTML; демо сохраняет noindex.
 
 # ZICOM
 
