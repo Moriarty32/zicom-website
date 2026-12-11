@@ -1,0 +1,11 @@
+{
+  "local_start_commit": "675713e",
+  "observed_in_browser": {
+    "mixed_query_Dalgakiran_TIDY50": "Точного совпадения пока нет",
+    "unknown_checkbox_unchecked_flow": "2.25",
+    "empty_txt_prepare": "Не удалось подготовить файл. Вы можете скопировать запрос и отправить его на info@zicom.ru.",
+    "valid_contact_aria_invalid_on_file_error": true,
+    "success_after_attachment_removed": true
+  },
+  "method": "Playwright run-code bugs-before.js; no email sent"
+}

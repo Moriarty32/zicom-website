@@ -1,0 +1,39 @@
+{
+  "checks": [
+    {
+      "name": "hero direction Коммерческое предложение",
+      "pass": true
+    },
+    {
+      "name": "hero direction Запчасти",
+      "pass": true
+    },
+    {
+      "name": "hero direction Сервис и ремонт",
+      "pass": true
+    },
+    {
+      "name": "slider keyboard cycles",
+      "pass": true
+    },
+    {
+      "name": "horizontal swipe",
+      "pass": true
+    },
+    {
+      "name": "mobile navigation closes",
+      "pass": true
+    },
+    {
+      "name": "backdrop closes dialog",
+      "pass": true
+    },
+    {
+      "name": "hero content and controls never overlap",
+      "pass": true
+    }
+  ],
+  "passed": 8,
+  "total": 8,
+  "issues": []
+}

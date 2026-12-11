@@ -1,0 +1,13 @@
+async page => {
+const checks=[];const check=(name,ok)=>checks.push({name,pass:!!ok});
+await page.setViewportSize({width:390,height:900});await page.goto('http://localhost:4180/zicom-website/');const hero=page.locator('.hero');const modal=page.locator('.request-modal');
+for(const [index,type,action] of [[0,'Коммерческое предложение','Запросить КП'],[1,'Запчасти','Запросить подбор'],[2,'Сервис и ремонт','Вызвать специалиста']]){
+ await page.locator('.slider-direction').nth(index).click();await hero.getByRole('button',{name:action,exact:true}).click();check(`hero direction ${type}`,(await modal.locator('[name=type]').inputValue())===type);await page.keyboard.press('Escape');await page.waitForTimeout(100);
+}
+await page.locator('.slider-arrow').first().focus();await page.keyboard.press('ArrowRight');check('slider keyboard cycles',await page.locator('.slider-direction').first().getAttribute('aria-pressed')==='true');
+const cdp=await page.context().newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:300,y:300}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:100,y:302}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(100);check('horizontal swipe',await page.locator('.slider-direction').nth(1).getAttribute('aria-pressed')==='true');
+await page.locator('.mobile-menu').click();await page.locator('.navigation').getByRole('link',{name:'Запчасти',exact:true}).click();await page.waitForTimeout(100);check('mobile navigation closes',(await page.locator('.mobile-menu').getAttribute('aria-expanded'))==='false');
+await page.locator('.upload-prompt').click();await page.mouse.click(2,2);await page.waitForTimeout(100);check('backdrop closes dialog',!(await modal.isVisible()));
+const issues=[];for(const width of [360,390,768,1024,1440]) {await page.setViewportSize({width,height:900});await page.goto('http://localhost:4180/zicom-website/');for(let i=0;i<3;i++){await page.locator('.slider-direction').nth(i).click();await page.waitForTimeout(250);const bad=await page.locator('.hero').evaluate(e=>{const box=e.getBoundingClientRect();const copy=e.querySelector('.slider-copy').getBoundingClientRect(), controls=e.querySelector('.slider-controls').getBoundingClientRect();return {width:innerWidth,overlap:copy.bottom>controls.top+1,clipped:copy.left<0||copy.right>innerWidth||controls.bottom>box.bottom+1};});if(bad.overlap||bad.clipped)issues.push(bad);}}check('hero content and controls never overlap',issues.length===0);
+return {checks,passed:checks.filter(c=>c.pass).length,total:checks.length,issues};
+}

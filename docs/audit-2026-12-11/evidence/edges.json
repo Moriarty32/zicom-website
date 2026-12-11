@@ -1,0 +1,182 @@
+{
+  "checks": [
+    {
+      "name": "refined search preserved",
+      "pass": true
+    },
+    {
+      "name": "long body uses eml",
+      "pass": true
+    },
+    {
+      "name": "request restores opener focus",
+      "pass": true
+    },
+    {
+      "name": "shared name and company",
+      "pass": true
+    },
+    {
+      "name": "manual copy fallback",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 1",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 2",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 3",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 4",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 5",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 6",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 7",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 8",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 9",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 10",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 11",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 12",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 13",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 14",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 15",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 16",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 17",
+      "pass": true
+    },
+    {
+      "name": "dialog focus stays inside 18",
+      "pass": true
+    },
+    {
+      "name": "Escape closes request",
+      "pass": true
+    },
+    {
+      "name": "technical values 14px",
+      "pass": true
+    },
+    {
+      "name": "text button targets 44px",
+      "pass": true,
+      "details": [
+        {
+          "class": "text-link",
+          "font": "13px",
+          "height": 44,
+          "color": "rgb(51, 61, 71)"
+        },
+        {
+          "class": "text-link",
+          "font": "13px",
+          "height": 44,
+          "color": "rgb(51, 61, 71)"
+        },
+        {
+          "class": "text-link",
+          "font": "13px",
+          "height": 44,
+          "color": "rgb(51, 61, 71)"
+        },
+        {
+          "class": "text-link",
+          "font": "13px",
+          "height": 44,
+          "color": "rgb(51, 61, 71)"
+        },
+        {
+          "class": "text-link",
+          "font": "13px",
+          "height": 44,
+          "color": "rgb(51, 61, 71)"
+        },
+        {
+          "class": "text-link",
+          "font": "13px",
+          "height": 44,
+          "color": "rgb(51, 61, 71)"
+        },
+        {
+          "class": "text-link",
+          "font": "13px",
+          "height": 44,
+          "color": "rgb(51, 61, 71)"
+        },
+        {
+          "class": "text-link",
+          "font": "13px",
+          "height": 44,
+          "color": "rgb(51, 61, 71)"
+        },
+        {
+          "class": "text-link",
+          "font": "13px",
+          "height": 44,
+          "color": "rgb(51, 61, 71)"
+        }
+      ]
+    },
+    {
+      "name": "visible keyboard outline",
+      "pass": true
+    },
+    {
+      "name": "without JS useful content",
+      "pass": true
+    },
+    {
+      "name": "without JS forms hidden",
+      "pass": true
+    }
+  ],
+  "passed": 29,
+  "total": 29,
+  "publishedObserved": {
+    "publishedSearch": "Найдём нужную модель\nТочного совпадения пока нет\n\nНа этой странице представлена часть ассортимента. Передайте модель или артикул специалисту, и мы поможем с поиском.\n\nОтправить запрос специалисту\nОткрыть полный каталог ZICOM\n\nДля запчастей укажите артикул в запросе специалисту. Цены и наличие уточняются.",
+    "publishedUnknown": "2.25"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "filename": "шильдик.txt",
+  "attachment_bytes_preserved": true,
+  "long_body_repetitions": 200,
+  "recipient": "info@zicom.ru",
+  "sent": false,
+  "parser": "Python email BytesParser(policy.default)"
+}

@@ -1,0 +1,295 @@
+{
+  "checks": [
+    {
+      "name": "brand + model",
+      "pass": true
+    },
+    {
+      "name": "type + split model",
+      "pass": true
+    },
+    {
+      "name": "article",
+      "pass": true
+    },
+    {
+      "name": "Cyrillic alias",
+      "pass": true
+    },
+    {
+      "name": "price request carries model",
+      "pass": true
+    },
+    {
+      "name": "unknown uncheck leaves blank",
+      "pass": true
+    },
+    {
+      "name": "no params is overview",
+      "pass": true
+    },
+    {
+      "name": "result focus",
+      "pass": true
+    },
+    {
+      "name": "technical filter",
+      "pass": true
+    },
+    {
+      "name": "selected params preserved",
+      "pass": true
+    },
+    {
+      "name": "contact validation",
+      "pass": true
+    },
+    {
+      "name": "empty file rejected",
+      "pass": true
+    },
+    {
+      "name": "file error not contact error",
+      "pass": true
+    },
+    {
+      "name": "bad extension rejected",
+      "pass": true
+    },
+    {
+      "name": "over 10MB rejected",
+      "pass": true
+    },
+    {
+      "name": "eml prepared",
+      "pass": true
+    },
+    {
+      "name": "prepared reset after removal",
+      "pass": true
+    },
+    {
+      "name": "copy fallback always available",
+      "pass": true
+    },
+    {
+      "name": "plain eml prepared",
+      "pass": true
+    },
+    {
+      "name": "prepared reset on edit",
+      "pass": true
+    },
+    {
+      "name": "10 bar no false match",
+      "pass": true
+    },
+    {
+      "name": "no match context",
+      "pass": true
+    },
+    {
+      "name": "draft preserved",
+      "pass": true
+    },
+    {
+      "name": "unknown params consultation",
+      "pass": true
+    },
+    {
+      "name": "part context",
+      "pass": true
+    },
+    {
+      "name": "nameplate route",
+      "pass": true
+    },
+    {
+      "name": "breakdown route",
+      "pass": true
+    },
+    {
+      "name": "planned maintenance",
+      "pass": true
+    },
+    {
+      "name": "new production context",
+      "pass": true
+    },
+    {
+      "name": "procurement context",
+      "pass": true
+    },
+    {
+      "name": "company verification",
+      "pass": true
+    },
+    {
+      "name": "FAQ expands",
+      "pass": true
+    },
+    {
+      "name": "width 360 slide 1",
+      "pass": true
+    },
+    {
+      "name": "width 360 slide 2",
+      "pass": true
+    },
+    {
+      "name": "width 360 slide 3",
+      "pass": true
+    },
+    {
+      "name": "mobile catalog 360",
+      "pass": true
+    },
+    {
+      "name": "mobile air preparation group 360",
+      "pass": true
+    },
+    {
+      "name": "contact no overflow 360",
+      "pass": true
+    },
+    {
+      "name": "images load 360",
+      "pass": true
+    },
+    {
+      "name": "width 390 slide 1",
+      "pass": true
+    },
+    {
+      "name": "width 390 slide 2",
+      "pass": true
+    },
+    {
+      "name": "width 390 slide 3",
+      "pass": true
+    },
+    {
+      "name": "mobile catalog 390",
+      "pass": true
+    },
+    {
+      "name": "mobile air preparation group 390",
+      "pass": true
+    },
+    {
+      "name": "contact no overflow 390",
+      "pass": true
+    },
+    {
+      "name": "images load 390",
+      "pass": true
+    },
+    {
+      "name": "width 768 slide 1",
+      "pass": true
+    },
+    {
+      "name": "width 768 slide 2",
+      "pass": true
+    },
+    {
+      "name": "width 768 slide 3",
+      "pass": true
+    },
+    {
+      "name": "mobile catalog 768",
+      "pass": true
+    },
+    {
+      "name": "mobile air preparation group 768",
+      "pass": true
+    },
+    {
+      "name": "contact no overflow 768",
+      "pass": true
+    },
+    {
+      "name": "images load 768",
+      "pass": true
+    },
+    {
+      "name": "width 1024 slide 1",
+      "pass": true
+    },
+    {
+      "name": "width 1024 slide 2",
+      "pass": true
+    },
+    {
+      "name": "width 1024 slide 3",
+      "pass": true
+    },
+    {
+      "name": "desktop catalog 1024",
+      "pass": true
+    },
+    {
+      "name": "menu focus 1024",
+      "pass": true
+    },
+    {
+      "name": "contact no overflow 1024",
+      "pass": true
+    },
+    {
+      "name": "images load 1024",
+      "pass": true
+    },
+    {
+      "name": "width 1440 slide 1",
+      "pass": true
+    },
+    {
+      "name": "width 1440 slide 2",
+      "pass": true
+    },
+    {
+      "name": "width 1440 slide 3",
+      "pass": true
+    },
+    {
+      "name": "desktop catalog 1440",
+      "pass": true
+    },
+    {
+      "name": "menu focus 1440",
+      "pass": true
+    },
+    {
+      "name": "contact no overflow 1440",
+      "pass": true
+    },
+    {
+      "name": "images load 1440",
+      "pass": true
+    },
+    {
+      "name": "reduced motion",
+      "pass": true
+    },
+    {
+      "name": "all local anchors resolve",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "no browser errors",
+      "pass": true,
+      "details": []
+    },
+    {
+      "name": "no asset HTTP failures",
+      "pass": true,
+      "details": []
+    }
+  ],
+  "passed": 71,
+  "total": 71,
+  "errors": [],
+  "failed": []
+}

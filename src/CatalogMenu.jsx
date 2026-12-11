@@ -13,9 +13,7 @@ export default function CatalogMenu({ onNavigate }) {
   const hoverTimer = useRef(null);
   const hoverOpened = useRef(false);
   const [active, setActive] = useState(categories[0]);
-  const [mobile, setMobile] = useState(
-    () => window.matchMedia("(max-width: 900px)").matches,
-  );
+  const [mobile, setMobile] = useState(false);
   const [expandedGroup, setExpandedGroup] = useState(0);
   const root = useRef(null);
   const trigger = useRef(null);
@@ -26,6 +24,7 @@ export default function CatalogMenu({ onNavigate }) {
       setMobile(media.matches);
       setOpen(false);
     };
+    change();
     media.addEventListener("change", change);
     return () => media.removeEventListener("change", change);
   }, []);

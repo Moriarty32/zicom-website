@@ -1,5 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from "react";
-import { createRoot } from "react-dom/client";
+import React, { useEffect, useRef, useState } from "react";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import {
   IconContext,
   MagnifyingGlass,
@@ -10,7 +10,6 @@ import {
   CaretDown,
   Plus,
   Paperclip,
-  Check,
   GearSix,
   Wrench,
   Truck,
@@ -20,9 +19,6 @@ import {
   Drop,
   ArrowsClockwise,
   MapPin,
-  Copy,
-  DownloadSimple,
-  WarningCircle,
 } from "@phosphor-icons/react";
 import {
   site,
@@ -39,6 +35,9 @@ import "./editorial.css";
 import "./header-refinement.css";
 import CatalogMenu from "./CatalogMenu";
 import HeroSlider from "./HeroSlider";
+import RequestForm from "./RequestForm";
+import { matchesSearch } from "./search";
+import "./audit.css";
 
 const fmt = (value) => String(value).replace(".", ",");
 const generatedImages = new Set([
@@ -59,14 +58,7 @@ const generatedImages = new Set([
 ]);
 const imagePath = (name) =>
   `./images/${name}.webp${generatedImages.has(name) ? "?v=2" : ""}`;
-const requestTypes = [
-  "Оборудование",
-  "Коммерческое предложение",
-  "Запчасти",
-  "Сервис и ремонт",
-  "Монтаж",
-  "Консультация",
-];
+
 function Picture({ name, alt, className = "", eager = false, ...props }) {
   return (
     <img
@@ -106,7 +98,7 @@ function SectionHead({ title, text, children }) {
     </div>
   );
 }
-function ProductCard({ product, onRequest }) {
+function ProductCard({ product, onRequest, context = "" }) {
   return (
     <article className="product-card">
       <a
@@ -121,7 +113,6 @@ function ProductCard({ product, onRequest }) {
           width="420"
           height="320"
         />
-        <span className="image-label">Под заказ</span>
       </a>
       <div className="product-body">
         <p className="product-brand">DALGAKIRAN</p>
@@ -145,7 +136,7 @@ function ProductCard({ product, onRequest }) {
           onClick={() =>
             onRequest(
               "Коммерческое предложение",
-              `Dalgakiran ${product.model}. Производительность ${fmt(product.flow)} м³/мин, давление ${fmt(product.pressure)} бар, мощность ${product.power} кВт.`,
+              `Dalgakiran ${product.model}. Производительность ${fmt(product.flow)} м³/мин, давление ${fmt(product.pressure)} бар, мощность ${product.power} кВт.${context ? `\nТребования заказчика: ${context}` : ""}`,
             )
           }
         >
@@ -157,311 +148,14 @@ function ProductCard({ product, onRequest }) {
           target="_blank"
           rel="noreferrer"
         >
-          Характеристики
+          Характеристики на zicom.ru
         </a>
       </div>
     </article>
   );
 }
 
-function RequestForm({
-  draft,
-  setDraft,
-  file,
-  setFile,
-  context = "",
-  compact = false,
-}) {
-  const errorId = useId();
-  const [error, setError] = useState("");
-  const [prepared, setPrepared] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const fileRef = useRef(null);
-  const contactRef = useRef(null);
-  useEffect(() => {
-    setPrepared(false);
-    setCopied(false);
-    setError("");
-  }, [context, draft.type]);
-  const update = (event) => {
-    setDraft((prev) => ({ ...prev, [event.target.name]: event.target.value }));
-    setPrepared(false);
-    setError("");
-  };
-  const body = () =>
-    `Запрос в ZICOM\n\nНаправление: ${draft.type}\nИмя: ${draft.name || "Не указано"}\nКомпания: ${draft.company || "Не указана"}\nКонтакт: ${draft.contact}\n${context ? `\nОборудование / задача: ${context}\n` : ""}\nКомментарий: ${draft.comment || "Без комментария"}${file ? `\n\nПриложение: ${file.name}` : ""}`;
-  const chooseFile = (event) => {
-    const selected = event.target.files?.[0];
-    if (!selected) return;
-    if (selected.size > 10 * 1024 * 1024) {
-      setError("Размер файла должен быть не больше 10 МБ.");
-      event.target.value = "";
-      return;
-    }
-    const extension = selected.name.split(".").pop().toLowerCase();
-    if (
-      ![
-        "pdf",
-        "doc",
-        "docx",
-        "xls",
-        "xlsx",
-        "txt",
-        "csv",
-        "jpg",
-        "jpeg",
-        "png",
-        "webp",
-        "heic",
-      ].includes(extension)
-    ) {
-      setError(
-        "Прикрепите документ, таблицу или фотографию: PDF, DOCX, XLSX, TXT, CSV, JPG, PNG, WebP или HEIC.",
-      );
-      event.target.value = "";
-      return;
-    }
-    setFile(selected);
-    setError("");
-    setPrepared(false);
-  };
-  const prepare = async (event) => {
-    event.preventDefault();
-    const contact = draft.contact.trim();
-    if (!(
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) ||
-      (/^[+\d\s()-]+$/.test(contact) &&
-        contact.replace(/\D/g, "").length >= 10 &&
-        contact.replace(/\D/g, "").length <= 15)
-    )) {
-      setError("Укажите корректный email или телефон с кодом города.");
-      contactRef.current?.focus();
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      if (file) {
-        const data = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result.split(",")[1]);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-        const boundary = `zicom-${crypto.randomUUID()}`;
-        const utf8base64 = (text) => {
-          const bytes = new TextEncoder().encode(text);
-          let binary = "";
-          bytes.forEach((byte) => (binary += String.fromCharCode(byte)));
-          return btoa(binary);
-        };
-        const wrap = (text) => text.match(/.{1,76}/g).join("\r\n");
-        const safeName = file.name.replace(/[\r\n"\\]/g, "_");
-        const subject = `=?UTF-8?B?${utf8base64(`Запрос ZICOM: ${draft.type}`)}?=`;
-        const eml = [
-          "To: info@zicom.ru",
-          `Subject: ${subject}`,
-          "X-Unsent: 1",
-          "MIME-Version: 1.0",
-          `Content-Type: multipart/mixed; boundary="${boundary}"`,
-          "",
-          `--${boundary}`,
-          "Content-Type: text/plain; charset=UTF-8",
-          "Content-Transfer-Encoding: base64",
-          "",
-          wrap(utf8base64(body())),
-          `--${boundary}`,
-          `Content-Type: ${file.type || "application/octet-stream"}`,
-          "Content-Transfer-Encoding: base64",
-          `Content-Disposition: attachment; filename="attachment.${safeName.split(".").pop()}"; filename*=UTF-8''${encodeURIComponent(safeName)}`,
-          "",
-          wrap(data),
-          `--${boundary}--`,
-          "",
-        ].join("\r\n");
-        const url = URL.createObjectURL(
-          new Blob([eml], { type: "message/rfc822" }),
-        );
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "zicom-request.eml";
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 30000);
-      } else
-        window.location.href = `mailto:info@zicom.ru?subject=${encodeURIComponent(`Запрос ZICOM: ${draft.type}`)}&body=${encodeURIComponent(body())}`;
-      setPrepared(true);
-    } catch {
-      setError(
-        "Не удалось подготовить файл. Вы можете скопировать запрос и отправить его на info@zicom.ru.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(body());
-      setCopied(true);
-    } catch {
-      setError(
-        "Копирование недоступно. Отправьте запрос на info@zicom.ru через вашу почтовую программу.",
-      );
-    }
-  };
-  return (
-    <form
-      className={`request-form ${compact ? "compact" : ""}`}
-      onSubmit={prepare}
-    >
-      {context && (
-        <div className="request-context">
-          <GearSix size={20} />
-          <span>{context}</span>
-        </div>
-      )}
-      <div className="form-two">
-        <label>
-          Ваше имя
-          <input
-            autoComplete="name"
-            name="name"
-            value={draft.name}
-            onChange={update}
-            placeholder="Как к вам обращаться"
-            maxLength={100}
-          />
-        </label>
-        <label>
-          Компания
-          <input
-            autoComplete="organization"
-            name="company"
-            value={draft.company}
-            onChange={update}
-            placeholder="Название организации"
-            maxLength={150}
-          />
-        </label>
-      </div>
-      <label>
-        Телефон или email <span className="required">*</span>
-        <input
-          ref={contactRef}
-          autoComplete="email"
-          name="contact"
-          value={draft.contact}
-          onChange={update}
-          placeholder="+7 (___) ___-__-__ или name@company.ru"
-          required
-          maxLength={150}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? errorId : undefined}
-        />
-      </label>
-      <label>
-        Тип запроса
-        <span className="select-wrap">
-          <select name="type" value={draft.type} onChange={update}>
-            {requestTypes.map((type) => (
-              <option key={type}>{type}</option>
-            ))}
-          </select>
-          <CaretDown size={17} />
-        </span>
-      </label>
-      <label>
-        Расскажите о задаче
-        <textarea
-          name="comment"
-          value={draft.comment}
-          onChange={update}
-          placeholder="Модель, необходимые параметры или описание неисправности"
-          rows="3"
-          maxLength={4000}
-        />
-      </label>
-      <input
-        ref={fileRef}
-        type="file"
-        className="sr-only"
-        tabIndex={-1}
-        aria-label="Приложение к запросу"
-        onChange={chooseFile}
-        accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.csv,.jpg,.jpeg,.png,.webp,.heic"
-      />
-      <div className="attachment-row">
-        <button
-          type="button"
-          className="attachment"
-          onClick={() => fileRef.current?.click()}
-        >
-          <Paperclip size={22} />
-          <span>
-            {file ? file.name : "Прикрепить ТЗ, спецификацию или фото шильдика"}
-            <small>
-              {file
-                ? `${(file.size / 1024).toFixed(0)} КБ · файл будет включён в письмо`
-                : "Документ или фотография, до 10 МБ"}
-            </small>
-          </span>
-        </button>
-        {file && (
-          <button
-            className="icon-button"
-            type="button"
-            aria-label="Удалить приложение"
-            onClick={() => {
-              setFile(null);
-              if (fileRef.current) fileRef.current.value = "";
-            }}
-          >
-            <X size={20} />
-          </button>
-        )}
-      </div>
-      {error && (
-        <p className="form-error" id={errorId} role="alert">
-          <WarningCircle size={20} />
-          {error}
-        </p>
-      )}
-      <button className="button primary full" type="submit" disabled={busy}>
-        {file ? <DownloadSimple size={20} /> : <EnvelopeSimple size={20} />}{" "}
-        {busy
-          ? "Готовим письмо…"
-          : file
-            ? "Скачать письмо с приложением"
-            : "Подготовить письмо"}
-      </button>
-      <p className="form-note">
-        {file
-          ? "Откройте скачанное письмо .eml в почтовой программе и отправьте его. Файл уже будет вложен."
-          : "Откроется ваша почтовая программа с заполненным запросом. Проверьте письмо и нажмите «Отправить»."}{" "}
-        Данные формы остаются на вашем устройстве до отправки.
-      </p>
-      {prepared && (
-        <div className="form-success" role="status">
-          <Check size={22} />
-          <div>
-            <strong>Письмо подготовлено</strong>
-            <p>
-              {file
-                ? "Откройте zicom-request.eml и отправьте письмо на info@zicom.ru."
-                : "Завершите отправку в вашей почтовой программе."}
-            </p>
-            <button className="text-link" onClick={copy} type="button">
-              <Copy size={16} />
-              {copied ? "Запрос скопирован" : "Скопировать текст запроса"}
-            </button>
-          </div>
-        </div>
-      )}
-    </form>
-  );
-}
-
-function App() {
+export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -481,6 +175,11 @@ function App() {
     power: "",
   });
   const [results, setResults] = useState(null);
+  const [unknown, setUnknown] = useState({
+    flow: true,
+    pressure: true,
+    power: true,
+  });
   const searchDialog = useRef(null);
   const requestDialog = useRef(null);
   const resultsRef = useRef(null);
@@ -536,12 +235,34 @@ function App() {
         : fallback
       )?.focus({ preventScroll: true });
     };
+    const keepDialogFocus = (event) => {
+      if (event.key !== "Tab") return;
+      const dialog = event.currentTarget;
+      const focusable = [
+        ...dialog.querySelectorAll(
+          'a[href], button, input, select, textarea, summary, [tabindex="0"]',
+        ),
+      ].filter(
+        (el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length,
+      );
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
     dialogs.forEach((dialog) => {
+      dialog.addEventListener("keydown", keepDialogFocus);
       dialog.addEventListener("click", closeOnBackdrop);
       dialog.addEventListener("close", restoreFocus);
     });
     return () =>
       dialogs.forEach((dialog) => {
+        dialog.removeEventListener("keydown", keepDialogFocus);
         dialog.removeEventListener("click", closeOnBackdrop);
         dialog.removeEventListener("close", restoreFocus);
       });
@@ -556,34 +277,27 @@ function App() {
         (!filters.power || product.power === Number(filters.power)),
     );
     setResults(chosen);
-    setTimeout(
-      () =>
-        resultsRef.current?.scrollIntoView({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-            .matches
-            ? "instant"
-            : "smooth",
-          block: "start",
-        }),
-      50,
-    );
+    setTimeout(() => {
+      resultsRef.current?.focus({ preventScroll: true });
+      resultsRef.current?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+        block: "start",
+      });
+    }, 50);
   };
   const filterContext = `${filters.type}. ${filters.flow ? `Производительность от ${fmt(filters.flow)} м³/мин.` : "Производительность требуется уточнить."} ${filters.pressure ? `Давление ${fmt(filters.pressure)} бар.` : ""} ${filters.power ? `Мощность ${filters.power} кВт.` : ""}`;
-  const normalizedQuery = searchQuery.trim().toLowerCase().replace(/\s|-/g, "");
-  const foundProducts = normalizedQuery
-    ? products.filter((p) =>
-        `dalgakiranдалгакыран${p.model}${p.article || ""}`
-          .toLowerCase()
-          .replace(/\s|-/g, "")
-          .includes(normalizedQuery),
-      )
-    : products;
+  const normalizedQuery = searchQuery.trim();
+  const foundProducts = products.filter((p) =>
+    matchesSearch(
+      searchQuery,
+      `компрессор винтовой dalgakiran далгакыран далгакиран ${p.model} ${p.article || ""}`,
+    ),
+  );
   const foundCategories = normalizedQuery
     ? categories.filter((c) =>
-        `${c.title} ${c.text}`
-          .toLowerCase()
-          .replace(/\s|-/g, "")
-          .includes(normalizedQuery),
+        matchesSearch(searchQuery, `${c.title} ${c.text}`),
       )
     : [];
   const taskIcons = [
@@ -758,50 +472,6 @@ function App() {
             Условия выезда и гарантии уточняем при согласовании запроса.
           </p>
         </div>
-        <section className="section container" id="directions">
-          <SectionHead
-            title={
-              <>
-                Всё необходимое для работы
-                <br className="desktop-break" /> компрессорного оборудования
-              </>
-            }
-          />
-          <div className="grid three direction-grid">
-            {[
-              [
-                "direction-equipment",
-                "Компрессорное оборудование",
-                "Компрессоры, осушители, ресиверы и подготовка воздуха.",
-                "Перейти в каталог",
-                "#catalog",
-              ],
-              [
-                "direction-parts",
-                "Запчасти и расходные материалы",
-                "Фильтры, масла, сепараторы, винтовые блоки и ремкомплекты.",
-                "Найти запчасти",
-                "#parts",
-              ],
-              [
-                "direction-service",
-                "Монтаж, ремонт и обслуживание",
-                "Диагностика, плановое ТО, монтаж и ремонт оборудования.",
-                "Посмотреть услуги",
-                "#service",
-              ],
-            ].map(([img, title, text, link, url]) => (
-              <a href={url} className="direction-card" key={title}>
-                <Picture name={img} alt={title} width="400" height="370" />
-                <div className="direction-body">
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                  <span className="text-link">{link}</span>
-                </div>
-              </a>
-            ))}
-          </div>
-        </section>
         <section className="section container catalog-section" id="catalog">
           <SectionHead
             title={
@@ -874,13 +544,14 @@ function App() {
             <div className="selection-copy">
               <h2>Подберём компрессор под параметры вашего производства</h2>
               <p>
-                Укажите известные параметры. Если данных пока нет, поможем
-                разобраться.
+                Укажите известные параметры. Производительность — не ниже
+                заданной; давление и мощность — точное совпадение. Другие
+                исполнения подберёт инженер.
               </p>
               <div className="selection-assurance">
                 <ShieldCheck size={28} />
                 <span>
-                  Сначала подходящие модели.
+                  Проверка трёх моделей из подборки.
                   <br />
                   Контакты для подбора не нужны.
                 </span>
@@ -931,6 +602,10 @@ function App() {
                       value={filters[key]}
                       onChange={(e) => {
                         setFilters({ ...filters, [key]: e.target.value });
+                        setUnknown((prev) => ({
+                          ...prev,
+                          [key]: !e.target.value,
+                        }));
                         setResults(null);
                       }}
                       placeholder={placeholder}
@@ -938,18 +613,16 @@ function App() {
                     <label className="unknown-checkbox">
                       <input
                         type="checkbox"
-                        checked={!filters[key]}
+                        checked={unknown[key]}
                         onChange={(e) => {
-                          setFilters({
-                            ...filters,
-                            [key]: e.target.checked
-                              ? ""
-                              : key === "flow"
-                                ? "2.25"
-                                : key === "pressure"
-                                  ? "7.5"
-                                  : "15",
-                          });
+                          setUnknown((prev) => ({
+                            ...prev,
+                            [key]: e.target.checked,
+                          }));
+                          if (e.target.checked)
+                            setFilters((prev) => ({ ...prev, [key]: "" }));
+                          else
+                            document.getElementById(`filter-${key}`)?.focus();
                           setResults(null);
                         }}
                       />
@@ -975,17 +648,23 @@ function App() {
           <section
             className="selection-results section container"
             ref={resultsRef}
+            tabIndex={-1}
+            aria-label="Результаты подбора"
             aria-live="polite"
           >
             <SectionHead
               title={
                 results.length
-                  ? "Модели под ваши параметры"
+                  ? filters.flow || filters.pressure || filters.power
+                    ? "Предварительно подходящие модели"
+                    : "Три модели для знакомства"
                   : "Нужен индивидуальный подбор"
               }
               text={
                 results.length
-                  ? "Эти исполнения соответствуют указанным значениям. Комплектацию, режим нагрузки и качество воздуха проверим вместе с инженером."
+                  ? filters.flow || filters.pressure || filters.power
+                    ? "Совпадение по указанным значениям в подборке из трёх моделей. Режим нагрузки, комплектацию и качество воздуха проверит инженер."
+                    : "Параметры пока не заданы — это обзор, а не техническая рекомендация. Для выбора опишите производство инженеру."
                   : "В показанной на странице подборке нет точного совпадения. Это не весь ассортимент ZICOM. Передайте параметры инженеру, и мы рассмотрим другие исполнения."
               }
             />
@@ -995,6 +674,7 @@ function App() {
                   <ProductCard
                     key={product.model}
                     product={product}
+                    context={filterContext}
                     onRequest={openRequest}
                   />
                 ))}
@@ -1042,14 +722,15 @@ function App() {
           </div>
           <p className="fine-print under-grid">
             Стоимость, комплектацию и срок поставки уточняем по запросу.
-            Изображения моделей взяты из каталога ZICOM.
+            Показаны три исполнения с давлением 7,5 бар. Другие варианты
+            доступны в каталоге.
           </p>
         </section>
         <section className="section surface" id="service">
           <div className="container">
             <SectionHead
-              title="Обеспечиваем работоспособность компрессорного оборудования"
-              text="От монтажа и планового обслуживания до диагностики и ремонта."
+              title="Монтаж, обслуживание и ремонт"
+              text="Выезд к оборудованию и ремонт узлов в московской мастерской. Возможность работ с вашей моделью и адрес выезда уточним при обращении."
             />
             <div className="service-grid">
               <Picture
@@ -1085,7 +766,11 @@ function App() {
                 <p>
                   Сообщите модель и опишите неисправность.
                   <br />
-                  Специалист поможет определить дальнейшие действия.
+                  Укажите город и код ошибки. Дату выезда согласуем после
+                  уточнения задачи.
+                  <span className="service-hours">
+                    Пн–чт 9:00–17:00 · Пт 9:00–16:00 · Москва
+                  </span>
                 </p>
               </div>
               <div>
@@ -1098,7 +783,7 @@ function App() {
                     )
                   }
                 >
-                  Вызвать специалиста
+                  Обратиться в сервис
                 </button>
                 <a href="tel:+74956619701">+7 (495) 661-97-01</a>
               </div>
@@ -1146,16 +831,22 @@ function App() {
                   );
                 }}
               >
-                <label className="search-field">
+                <label className="part-label" htmlFor="part-query">
+                  Модель компрессора или артикул запчасти
+                </label>
+                <div className="search-field">
                   <MagnifyingGlass />
                   <input
+                    id="part-query"
                     name="part"
                     aria-label="Модель компрессора или артикул запчасти"
                     placeholder="Модель компрессора или артикул запчасти"
                     maxLength={200}
                   />
-                </label>
-                <button className="button primary full">Найти запчасть</button>
+                </div>
+                <button className="button primary full">
+                  Запросить подбор запчасти
+                </button>
               </form>
               <button
                 className="upload-prompt"
@@ -1168,7 +859,7 @@ function App() {
               >
                 <Paperclip size={30} />
                 <span>
-                  <strong>Отправить фотографию шильдика</strong>
+                  <strong>Подобрать по фото шильдика</strong>
                   <small>
                     Если не знаете артикул, прикрепите фото заводской таблички
                   </small>
@@ -1181,9 +872,9 @@ function App() {
           </div>
         </section>
         <section className="section container brands-section" id="brands">
-          <SectionHead title="Работаем с ведущими производителями оборудования" />
+          <SectionHead title="Dalgakiran, Ultratech, BERG" />
           <div className="official-brands">
-            <p>Официальное представительство</p>
+            <p>Официальный представитель и поставщик — по данным ZICOM</p>
             <div>
               {[
                 ["dalgakiran", "Dalgakiran"],
@@ -1254,70 +945,68 @@ function App() {
             </div>
           </div>
         </section>
-        <section className="section container" id="advantages">
-          <SectionHead title="Надёжный поставщик и сервисный партнёр вашего производства" />
-          <div className="advantage-feature">
-            <figure>
-              <Picture
-                name="case-install"
-                alt="Смонтированная система CompAir и MARK на объекте во Фрязино"
-                width="850"
-                height="590"
-              />
-              <figcaption>
-                Монтаж оборудования CompAir и MARK, Фрязино
-              </figcaption>
-            </figure>
-            <div className="experience-panel">
-              <strong>
-                16+ <span>лет</span>
-              </strong>
+        <section className="section surface" id="about">
+          <div className="container company-grid">
+            <div>
+              <h2>
+                ZICOM. Оборудование и сервис
+                <br />с 2010 года.
+              </h2>
               <p>
-                Поставки, ремонт
-                <br />и обслуживание
+                ZICOM — ООО «Запчасти и компрессоры». Работаем с 2010 года:
+                подбираем и поставляем оборудование, выполняем монтаж,
+                обслуживание и ремонт.
               </p>
-              <hr />
-              <h3>Сервисная мастерская в Москве</h3>
-              <p>Дорожная ул., 60, стр. 22</p>
-              <a className="text-link" href="#contacts">
-                Контакты и расположение
+              <p>
+                Работаем с конечными заказчиками — юридическими лицами.
+                Консультация по подбору бесплатна.
+              </p>
+              <a className="text-link" href="#projects">
+                Посмотреть выполненные работы
               </a>
             </div>
-          </div>
-          <div className="grid three proof-grid">
-            <div>
-              <h3>Бесплатная консультация</h3>
-              <p>Помогаем выбрать оборудование и комплектующие.</p>
-            </div>
-            <div>
-              <h3>1-2 рабочих дня</h3>
-              <p>Заявленный срок выезда. Условия согласуем по запросу.</p>
-            </div>
-            <div>
-              <h3>Гарантия</h3>
-              <p>
-                На оборудование, запчасти и выполненные работы по согласованным
-                условиям.
-              </p>
-            </div>
-          </div>
-          <div className="grid two proof-grid secondary-proof">
-            <div>
-              <Truck size={26} />
-              <div>
-                <h3>До терминала бесплатно</h3>
-                <p>
-                  Доставка до «Деловых Линий» в Москве. Перевозка по России
-                  согласуется отдельно.
-                </p>
-              </div>
-            </div>
-            <div>
-              <ShieldCheck size={26} />
-              <div>
-                <h3>Условия для постоянных клиентов</h3>
-                <p>Рассрочка, постоплата и лизинг по согласованию.</p>
-              </div>
+            <div className="company-details">
+              <h3>Мастерская и склад в Москве</h3>
+              <p>Дорожная ул., 60, стр. 22</p>
+              <a
+                className="text-link"
+                href="https://yandex.ru/maps/?text=Москва%2C%20Дорожная%20улица%2C%2060%20строение%2022"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Мастерская на карте
+              </a>
+              <details>
+                <summary>Данные для проверки компании</summary>
+                <dl>
+                  <div>
+                    <dt>Юридическое лицо</dt>
+                    <dd>ООО «Запчасти и компрессоры»</dd>
+                  </div>
+                  <div>
+                    <dt>ИНН / ОГРН</dt>
+                    <dd>7729650120 / 1107746113760</dd>
+                  </div>
+                  <div>
+                    <dt>Регистрация</dt>
+                    <dd>24 февраля 2010 года</dd>
+                  </div>
+                  <div>
+                    <dt>Юридический адрес</dt>
+                    <dd>
+                      Москва, Мичуринский пр-т, Олимпийская деревня, 12/15
+                    </dd>
+                  </div>
+                </dl>
+                <a
+                  className="text-link"
+                  href={site}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Сведения на сайте ZICOM
+                </a>
+              </details>
             </div>
           </div>
         </section>
@@ -1374,81 +1063,6 @@ function App() {
             Состав и сроки новых работ согласуем после уточнения задачи.
           </p>
         </section>
-        <section className="section surface" id="about">
-          <div className="container about-grid">
-            <div>
-              <h2>
-                Разбираемся в оборудовании, которое поставляем и обслуживаем
-              </h2>
-              <p>
-                ZICOM поставляет компрессорное оборудование, запасные части и
-                расходные материалы. Помогаем с выбором, выполняем монтаж,
-                обслуживание и ремонт.
-              </p>
-              <p>
-                Сервисная мастерская в Москве позволяет работать с оборудованием
-                и его узлами на всех этапах эксплуатации.
-              </p>
-              <div className="about-links">
-                <a
-                  className="text-link"
-                  href={site}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Подробнее о компании
-                </a>
-                <a className="text-link" href="#requisites">
-                  Реквизиты компании
-                </a>
-              </div>
-            </div>
-            <Picture
-              name="case-b40"
-              alt="Восстановленный винтовой блок в мастерской ZICOM"
-              width="540"
-              height="560"
-            />
-          </div>
-        </section>
-        <section className="section container" id="process">
-          <SectionHead
-            title={
-              <>
-                От вашего запроса
-                <br className="desktop-break" /> до поставки оборудования
-              </>
-            }
-          />
-          <div className="grid two process-grid">
-            {[
-              [
-                "Получаем запрос",
-                "Уточняем задачу, технические параметры и требования.",
-              ],
-              [
-                "Подбираем решение",
-                "Предлагаем оборудование или необходимые сервисные работы.",
-              ],
-              [
-                "Согласовываем условия",
-                "Уточняем стоимость, сроки и условия сотрудничества.",
-              ],
-              [
-                "Выполняем обязательства",
-                "Поставляем оборудование или выполняем согласованные работы.",
-              ],
-            ].map(([title, text], i) => (
-              <div className="process-card" key={title}>
-                <span className="step-number">0{i + 1}</span>
-                <div>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
         <section className="section surface" id="terms">
           <div className="container">
             <SectionHead title="Доставка, оплата и гарантии" />
@@ -1462,7 +1076,7 @@ function App() {
                 [
                   Factory,
                   "Оплата",
-                  "Безналичный расчёт по счёту на юридическое лицо. Минимальный счёт: 5 000 ₽ с НДС. Для постоянных клиентов есть специальные условия.",
+                  "Безналичный расчёт по счёту на юридическое лицо. Минимальный счёт: 5 000 ₽ с НДС. Рассрочка, постоплата и лизинг для постоянных заказчиков — по согласованию.",
                 ],
                 [
                   ShieldCheck,
@@ -1476,6 +1090,39 @@ function App() {
                   <p>{text}</p>
                 </article>
               ))}
+            </div>
+            <details className="delivery-details">
+              <summary>Самовывоз и отправка запчастей</summary>
+              <p>
+                Склад: Москва, Дорожная ул., 60, стр. 22. Для самовывоза нужны
+                паспорт и доверенность. Номер легкового автомобиля сообщите за
+                час до приезда. Заезд — с улицы Мосстройпуть.
+              </p>
+              <p>
+                Запчасти до 10 кг можно отправить СДЭК по заявке покупателя.
+                Маршрут и стоимость перевозки по России уточняйте отдельно.
+              </p>
+            </details>
+            <div className="procurement">
+              <div>
+                <h3>Готовите закупку к согласованию?</h3>
+                <p>
+                  Передайте модель или ТЗ, количество, город и желаемую дату
+                  поставки. В запросе попросите указать цену с НДС,
+                  комплектацию, срок, доставку и гарантию.
+                </p>
+              </div>
+              <button
+                className="button primary"
+                onClick={() =>
+                  openRequest(
+                    "Коммерческое предложение",
+                    "КП для согласования закупки: прошу указать цену с НДС, комплектацию, срок поставки, доставку и условия гарантии.",
+                  )
+                }
+              >
+                Запросить КП для закупки
+              </button>
             </div>
             <a
               className="text-link under-grid"
@@ -1498,7 +1145,6 @@ function App() {
                 target="_blank"
                 rel="noreferrer"
               >
-                <Picture name={img} alt={title} width="430" height="270" />
                 <div>
                   <h3>{title}</h3>
                   <p>{text}</p>
@@ -1529,13 +1175,6 @@ function App() {
         <section className="contact-section" id="contacts">
           <div className="container contact-grid">
             <div className="contact-copy">
-              <Picture
-                name="direction-equipment"
-                alt="Компрессорная станция в промышленном помещении"
-                className="contact-photo"
-                width="900"
-                height="600"
-              />
               <h2>Обсудим задачу вашего производства</h2>
               <p>
                 Поможем подобрать оборудование, найти запчасти или организовать
@@ -1556,7 +1195,14 @@ function App() {
                 <br />
                 40 минут в рабочее время.
               </p>
-              <p className="work-hours">Пн-чт 9:00-17:00 · Пт 9:00-16:00</p>
+              <p className="work-hours">
+                Пн-чт 9:00-17:00 · Пт 9:00-16:00 (Москва)
+              </p>
+              <ol className="request-steps">
+                <li>Вы отправляете письмо с задачей.</li>
+                <li>Специалист уточняет параметры и возможное решение.</li>
+                <li>Согласуем состав, стоимость и сроки до заказа.</li>
+              </ol>
             </div>
             <RequestForm
               draft={draft}
@@ -1596,9 +1242,27 @@ function App() {
           </div>
           <div>
             <h3>Каталог и услуги</h3>
-            <a href="#catalog">Винтовые компрессоры</a>
-            <a href="#catalog">Поршневые компрессоры</a>
-            <a href="#catalog">Подготовка воздуха</a>
+            <a
+              href={site + categories[0].path}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Винтовые компрессоры
+            </a>
+            <a
+              href={site + categories[2].path}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Поршневые компрессоры
+            </a>
+            <a
+              href={site + categories[5].path}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Подготовка воздуха
+            </a>
             <a href="#parts">Запчасти</a>
             <a href="#service">Техническое обслуживание</a>
             <a href="#service">Ремонт и монтаж</a>
@@ -1695,7 +1359,10 @@ function App() {
             ref={searchInputRef}
             autoFocus
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setQuery(e.target.value);
+            }}
             placeholder="Название модели или артикул"
             aria-label="Название модели или артикул"
           />
@@ -1724,7 +1391,7 @@ function App() {
                   {product.power} кВт
                 </small>
               </span>
-              <Plus size={20} />
+              <span className="search-price">Узнать цену</span>
             </button>
           ))}
           {foundCategories.map((category) => (
@@ -1732,6 +1399,9 @@ function App() {
               className="search-category"
               href={category.anchor || site + category.path}
               key={category.title}
+              {...(!category.anchor
+                ? { target: "_blank", rel: "noreferrer" }
+                : {})}
               onClick={() => searchDialog.current.close()}
             >
               {category.title}
@@ -1774,4 +1444,9 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")).render(<App />);
+if (typeof document !== "undefined") {
+  const root = document.getElementById("root");
+  root.hasChildNodes()
+    ? hydrateRoot(root, <App />)
+    : createRoot(root).render(<App />);
+}

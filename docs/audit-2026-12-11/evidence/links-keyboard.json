@@ -1,0 +1,51 @@
+{
+  "checks": [
+    {
+      "name": "external destination #equipment .product-visual",
+      "pass": true,
+      "details": {
+        "url": "https://zicom.ru/catalog/vintovoj-vozdushnyj-kompressor/TIDY20.html",
+        "title": "Винтовой компрессор Dalgakiran TIDY20 купить в ЗИКОМ"
+      }
+    },
+    {
+      "name": "external destination #projects .project-card > a",
+      "pass": true,
+      "details": {
+        "url": "https://zicom.ru/nasha-rabota/montazh-i-obvjazka-kompressornogo-oborudovanija/L18-MDS66-montage.html",
+        "title": "Монтаж компрессора L18 и осушителя MDS66 в Зиком"
+      }
+    },
+    {
+      "name": "external destination #catalog .category-card",
+      "pass": true,
+      "details": {
+        "url": "https://zicom.ru/catalog/vintovoj-vozdushnyj-kompressor/",
+        "title": "Компрессор винтовой воздушный купить в ООО \"ЗИКОМ\""
+      }
+    },
+    {
+      "name": "search Shift+Tab wraps",
+      "pass": true
+    },
+    {
+      "name": "search Tab stays inside",
+      "pass": true
+    },
+    {
+      "name": "search Escape closes",
+      "pass": true
+    },
+    {
+      "name": "solid text contrast >=4.5",
+      "pass": true,
+      "details": {
+        "inkOnWhite": 11.057023382583532,
+        "mutedOnSurface": 4.971009199544905,
+        "placeholderOnWhite": 4.762629959812644
+      }
+    }
+  ],
+  "passed": 7,
+  "total": 7
+}
