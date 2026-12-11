@@ -36,7 +36,9 @@ import {
 } from "./data";
 import "./styles.css";
 import "./editorial.css";
+import "./header-refinement.css";
 import CatalogMenu from "./CatalogMenu";
+import HeroSlider from "./HeroSlider";
 
 const fmt = (value) => String(value).replace(".", ",");
 const generatedImages = new Set([
@@ -727,45 +729,7 @@ function App() {
         </div>
       </header>
       <main id="main">
-        <section className="hero">
-          <div className="hero-image">
-            <Picture
-              name="hero"
-              alt="Винтовой компрессор с ресивером и осушителем в промышленном помещении"
-              eager
-              width="900"
-              height="830"
-            />
-          </div>
-          <div className="container hero-container">
-            <div className="hero-content">
-              <h1>
-                Компрессорное оборудование
-                <br />
-                для вашего производства
-              </h1>
-              <p className="hero-description">
-                Подбираем и поставляем компрессоры, системы подготовки сжатого
-                воздуха и оригинальные запчасти. Выполняем монтаж, обслуживание
-                и ремонт.
-              </p>
-              <div className="hero-actions">
-                <a className="button primary" href="#selection">
-                  Подобрать оборудование
-                </a>
-                <button
-                  className="button secondary"
-                  onClick={() => openRequest("Коммерческое предложение")}
-                >
-                  Запросить КП
-                </button>
-              </div>
-              <a className="text-link service-link" href="#service">
-                <Wrench size={19} /> Нужен ремонт или обслуживание?
-              </a>
-            </div>
-          </div>
-        </section>
+        <HeroSlider onRequest={openRequest} />
         <div className="container">
           <div className="hero-facts">
             <div>

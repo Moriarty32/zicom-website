@@ -29,10 +29,20 @@
     />
     <link
       rel="preload"
-      href="./images/hero.webp?v=2"
-      imagesrcset="./images/hero-640.webp?v=2 640w, ./images/hero-960.webp?v=2 960w, ./images/hero.webp?v=2 1536w"
+      href="./images/hero-equipment-1817.webp"
+      imagesrcset="./images/hero-equipment-640.webp 640w, ./images/hero-equipment-1280.webp 1280w, ./images/hero-equipment-1817.webp 1817w"
+      media="(min-width: 601px)"
       imagesizes="100vw"
       as="image"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="./images/hero-equipment-mobile-900.webp"
+      imagesrcset="./images/hero-equipment-mobile-480.webp 480w, ./images/hero-equipment-mobile-900.webp 900w"
+      imagesizes="100vw"
+      media="(max-width: 600px)"
       fetchpriority="high"
     />
   </head>

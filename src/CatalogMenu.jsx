@@ -9,6 +9,9 @@ const groups = [
 
 export default function CatalogMenu({ onNavigate }) {
   const [open, setOpen] = useState(false);
+  const [present, setPresent] = useState(false);
+  const hoverTimer = useRef(null);
+  const hoverOpened = useRef(false);
   const [active, setActive] = useState(categories[0]);
   const [mobile, setMobile] = useState(
     () => window.matchMedia("(max-width: 900px)").matches,
@@ -46,6 +49,18 @@ export default function CatalogMenu({ onNavigate }) {
     };
   }, [open]);
 
+  useEffect(() => {
+    if (open) {
+      setPresent(true);
+      return;
+    }
+    const timer = setTimeout(
+      () => setPresent(false),
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 240,
+    );
+    return () => clearTimeout(timer);
+  }, [open]);
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
   const navigate = () => {
     setOpen(false);
     onNavigate();
@@ -55,6 +70,20 @@ export default function CatalogMenu({ onNavigate }) {
     <div
       className="catalog-navigation"
       ref={root}
+      onPointerEnter={() => clearTimeout(hoverTimer.current)}
+      onPointerLeave={(event) => {
+        if (
+          mobile ||
+          event.pointerType !== "mouse" ||
+          root.current?.contains(document.activeElement)
+        )
+          return;
+        clearTimeout(hoverTimer.current);
+        hoverTimer.current = setTimeout(() => {
+          setOpen(false);
+          hoverOpened.current = false;
+        }, 160);
+      }}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
@@ -64,12 +93,33 @@ export default function CatalogMenu({ onNavigate }) {
         className="catalog-trigger"
         aria-expanded={open}
         aria-controls="catalog-panel"
-        onClick={() => setOpen(!open)}
+        onPointerEnter={(event) => {
+          if (mobile || event.pointerType !== "mouse") return;
+          clearTimeout(hoverTimer.current);
+          hoverTimer.current = setTimeout(() => {
+            if (!open) {
+              hoverOpened.current = true;
+              setOpen(true);
+            }
+          }, 100);
+        }}
+        onClick={() => {
+          clearTimeout(hoverTimer.current);
+          if (hoverOpened.current) {
+            hoverOpened.current = false;
+            setOpen(true);
+          } else setOpen(!open);
+        }}
       >
         Каталог <CaretDown size={14} />
       </button>
-      {open && (
-        <div className="mega-menu" id="catalog-panel">
+      {present && (
+        <div
+          className={`mega-menu ${open ? "is-open" : "is-closing"}`}
+          id="catalog-panel"
+          aria-hidden={!open}
+          inert={!open}
+        >
           <div className="mega-inner">
             {groups.map((group, index) => (
               <div className="mega-group" key={group.title}>
